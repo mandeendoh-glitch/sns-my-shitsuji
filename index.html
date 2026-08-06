@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MY執事</title>
+<style>
+  :root {
+    --bg: #f7f6f3;
+    --panel: #ffffff;
+    --border: #e2ded4;
+    --text: #2b2a27;
+    --muted: #7a766c;
+    --accent: #3d5a4c;
+    --accent-light: #e8efe9;
+    --danger: #b3543f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  header h1 { font-size: 18px; margin: 0; letter-spacing: 0.02em; }
+  header .product-select { font-size: 13px; color: var(--muted); }
+  nav {
+    display: flex;
+    gap: 4px;
+    padding: 8px 20px 0;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  nav button {
+    border: none;
+    background: none;
+    padding: 10px 16px;
+    font-size: 14px;
+    cursor: pointer;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+  }
+  nav button.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+  main { max-width: 760px; margin: 0 auto; padding: 20px; }
+  section { display: none; }
+  section.active { display: block; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 4px; }
+  input[type=text], input[type=url], input[type=number], textarea, select {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 14px;
+    font-family: inherit;
+    background: #fff;
+  }
+  textarea { min-height: 70px; resize: vertical; }
+  .btn {
+    display: inline-block;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 6px;
+    font-size: 14px;
+    cursor: pointer;
+    margin-top: 14px;
+  }
+  .btn:disabled { opacity: 0.5; cursor: default; }
+  .btn.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  .btn.small { padding: 6px 12px; font-size: 12px; margin-top: 0; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .pr-ratio-options { display: flex; gap: 8px; margin-top: 6px; }
+  .pr-ratio-options button {
+    flex: 1;
+    padding: 8px;
+    border: 1px solid var(--border);
+    background: #fff;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .pr-ratio-options button.selected { background: var(--accent-light); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .trend-list { font-size: 13px; color: var(--muted); max-height: 160px; overflow-y: auto; }
+  .trend-list div { padding: 4px 0; border-bottom: 1px dashed var(--border); }
+  .candidate {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 10px;
+    background: #fdfcfa;
+  }
+  .candidate p { margin: 0 0 8px; white-space: pre-wrap; font-size: 14px; line-height: 1.6; }
+  .post-item { border-bottom: 1px solid var(--border); padding: 12px 0; }
+  .post-item p { margin: 0 0 8px; white-space: pre-wrap; font-size: 14px; }
+  .metrics-inputs { display: flex; gap: 8px; }
+  .metrics-inputs input { width: 90px; }
+  .status { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  .status.error { color: var(--danger); }
+  .empty { color: var(--muted); font-size: 13px; padding: 20px 0; text-align: center; }
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: var(--accent); color: #fff; padding: 10px 18px; border-radius: 6px;
+    font-size: 13px; opacity: 0; transition: opacity 0.2s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>MY執事</h1>
+  <div class="product-select">
+    <select id="productSwitcher"><option value="">商品を選択</option></select>
+  </div>
+</header>
+
+<nav>
+  <button data-tab="dashboard" class="active">ダッシュボード</button>
+  <button data-tab="history">投稿履歴</button>
+  <button data-tab="product">商品設定</button>
+</nav>
+
+<main>
+
+  <!-- ダッシュボード: トレンド取得 → 投稿生成 → コピー -->
+  <section id="tab-dashboard" class="active">
+    <div class="card">
+      <div class="row">
+        <button class="btn" id="btnFetchTrends">① トレンドを取得</button>
+        <button class="btn" id="btnGenerate" disabled>② 投稿候補を10件生成</button>
+      </div>
+      <div class="status" id="dashboardStatus"></div>
+      <div class="trend-list" id="trendList"></div>
+    </div>
+
+    <div id="candidatesWrap"></div>
+  </section>
+
+  <!-- 投稿履歴: 実績の手入力 -->
+  <section id="tab-history">
+    <div class="card">
+      <h3 style="margin-top:0;">投稿履歴・実績入力</h3>
+      <div id="postList"><div class="empty">読み込み中...</div></div>
+    </div>
+  </section>
+
+  <!-- 商品設定 -->
+  <section id="tab-product">
+    <div class="card">
+      <h3 style="margin-top:0;">商品設定</h3>
+      <label>商品名</label>
+      <input type="text" id="p_name" placeholder="例: 写メモVoice">
+      <label>URL</label>
+      <input type="url" id="p_url" placeholder="https://...">
+      <label>商品説明</label>
+      <textarea id="p_description"></textarea>
+      <label>ターゲット</label>
+      <textarea id="p_target"></textarea>
+      <label>強み</label>
+      <textarea id="p_strengths"></textarea>
+      <label>CTA（行動喚起文）</label>
+      <input type="text" id="p_cta" placeholder="例: βテスターに応募する">
+      <label>商品PR比率</label>
+      <div class="pr-ratio-options" id="prRatioOptions">
+        <button data-ratio="20">20%（有益情報中心）</button>
+        <button data-ratio="50">50%（バランス）</button>
+        <button data-ratio="80">80%（商品紹介中心）</button>
+      </div>
+      <div class="row">
+        <button class="btn" id="btnSaveProduct">保存</button>
+        <button class="btn secondary" id="btnNewProduct">新規商品として登録</button>
+      </div>
+      <div class="status" id="productStatus"></div>
+    </div>
+  </section>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ====== 設定 ======
+// GASをウェブアプリとしてデプロイした後、発行されたURLをここに設定してください
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbyhdgPBmn1vtULXPSL36I9SNLs1590jQxG7JIQ825xiUY_fkFubVePwEGv9_wJqJGj6uw/exec';
+
+// ====== 状態 ======
+let products = [];
+let currentProductId = localStorage.getItem('myshitsuji_currentProductId') || null;
+let currentTrends = [];
+let selectedPrRatio = 20;
+
+// ====== API呼び出しヘルパー ======
+// GAS特有のCORS制約回避のため、POSTは text/plain で送る(preflightを発生させない)
+async function apiGet(action, params = {}) {
+  const qs = new URLSearchParams({ action, ...params }).toString();
+  const res = await fetch(`${GAS_URL}?${qs}`);
+  const json = await res.json();
+  if (!json.ok) throw new Error(json.error || 'APIエラー');
+  return json.data;
+}
+
+async function apiPost(action, payload = {}) {
+  const res = await fetch(GAS_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action, payload })
+  });
+  const json = await res.json();
+  if (!json.ok) throw new Error(json.error || 'APIエラー');
+  return json.data;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ====== タブ切り替え ======
+document.querySelectorAll('nav button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('main section').forEach(s => s.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+    if (btn.dataset.tab === 'history') loadPosts();
+  });
+});
+
+// ====== 商品切替 ======
+document.getElementById('productSwitcher').addEventListener('change', (e) => {
+  currentProductId = e.target.value || null;
+  localStorage.setItem('myshitsuji_currentProductId', currentProductId || '');
+  renderProductForm();
+});
+
+function renderProductSwitcher() {
+  const sel = document.getElementById('productSwitcher');
+  sel.innerHTML = '<option value="">商品を選択</option>' +
+    products.map(p => `<option value="${p.productId}" ${p.productId === currentProductId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('');
+}
+
+function renderProductForm() {
+  const p = products.find(x => x.productId === currentProductId);
+  document.getElementById('p_name').value = p ? p.name : '';
+  document.getElementById('p_url').value = p ? p.url : '';
+  document.getElementById('p_description').value = p ? p.description : '';
+  document.getElementById('p_target').value = p ? p.target : '';
+  document.getElementById('p_strengths').value = p ? p.strengths : '';
+  document.getElementById('p_cta').value = p ? p.cta : '';
+  selectedPrRatio = p ? Number(p.prRatio) || 20 : 20;
+  updatePrRatioButtons();
+}
+
+function updatePrRatioButtons() {
+  document.querySelectorAll('#prRatioOptions button').forEach(b => {
+    b.classList.toggle('selected', Number(b.dataset.ratio) === selectedPrRatio);
+  });
+}
+
+document.querySelectorAll('#prRatioOptions button').forEach(b => {
+  b.addEventListener('click', () => {
+    selectedPrRatio = Number(b.dataset.ratio);
+    updatePrRatioButtons();
+  });
+});
+
+// ====== 商品保存 ======
+async function saveProduct(asNew) {
+  const statusEl = document.getElementById('productStatus');
+  const payload = {
+    productId: asNew ? null : currentProductId,
+    name: document.getElementById('p_name').value.trim(),
+    url: document.getElementById('p_url').value.trim(),
+    description: document.getElementById('p_description').value.trim(),
+    target: document.getElementById('p_target').value.trim(),
+    strengths: document.getElementById('p_strengths').value.trim(),
+    cta: document.getElementById('p_cta').value.trim(),
+    prRatio: selectedPrRatio
+  };
+  if (!payload.name) {
+    statusEl.textContent = '商品名を入力してください';
+    statusEl.classList.add('error');
+    return;
+  }
+  statusEl.textContent = '保存中...';
+  statusEl.classList.remove('error');
+  try {
+    const saved = await apiPost('saveProduct', payload);
+    await loadProducts();
+    currentProductId = saved.productId;
+    localStorage.setItem('myshitsuji_currentProductId', currentProductId);
+    renderProductSwitcher();
+    renderProductForm();
+    statusEl.textContent = '保存しました';
+    showToast('商品情報を保存しました');
+  } catch (err) {
+    statusEl.textContent = 'エラー: ' + err.message;
+    statusEl.classList.add('error');
+  }
+}
+document.getElementById('btnSaveProduct').addEventListener('click', () => saveProduct(false));
+document.getElementById('btnNewProduct').addEventListener('click', () => saveProduct(true));
+
+async function loadProducts() {
+  products = await apiGet('getProducts');
+  renderProductSwitcher();
+  if (!currentProductId && products.length) {
+    currentProductId = products[0].productId;
+  }
+  renderProductForm();
+}
+
+// ====== ダッシュボード: トレンド取得 ======
+document.getElementById('btnFetchTrends').addEventListener('click', async () => {
+  const statusEl = document.getElementById('dashboardStatus');
+  const listEl = document.getElementById('trendList');
+  statusEl.textContent = 'トレンドを取得中...(数秒かかります)';
+  statusEl.classList.remove('error');
+  document.getElementById('btnFetchTrends').disabled = true;
+  try {
+    currentTrends = await apiPost('fetchTrends');
+    listEl.innerHTML = currentTrends.map(t =>
+      `<div>[${escapeHtml(t.source)}] ${escapeHtml(t.title)} (score:${t.score})</div>`
+    ).join('') || '<div>取得結果なし</div>';
+    statusEl.textContent = `${currentTrends.length}件のトレンドを取得しました`;
+    document.getElementById('btnGenerate').disabled = false;
+  } catch (err) {
+    statusEl.textContent = 'エラー: ' + err.message;
+    statusEl.classList.add('error');
+  } finally {
+    document.getElementById('btnFetchTrends').disabled = false;
+  }
+});
+
+// ====== ダッシュボード: 投稿生成 ======
+document.getElementById('btnGenerate').addEventListener('click', async () => {
+  const statusEl = document.getElementById('dashboardStatus');
+  const product = products.find(p => p.productId === currentProductId);
+  if (!product) {
+    statusEl.textContent = '先に商品設定タブで商品を登録・選択してください';
+    statusEl.classList.add('error');
+    return;
+  }
+  statusEl.textContent = '投稿候補を生成中...(10〜20秒程度)';
+  statusEl.classList.remove('error');
+  document.getElementById('btnGenerate').disabled = true;
+  try {
+    const candidates = await apiPost('generatePosts', { product, trends: currentTrends });
+    renderCandidates(candidates, product.productId);
+    statusEl.textContent = `${candidates.length}件の投稿候補を生成しました`;
+  } catch (err) {
+    statusEl.textContent = 'エラー: ' + err.message;
+    statusEl.classList.add('error');
+  } finally {
+    document.getElementById('btnGenerate').disabled = false;
+  }
+});
+
+function renderCandidates(candidates, productId) {
+  const wrap = document.getElementById('candidatesWrap');
+  wrap.innerHTML = candidates.map((text, i) => `
+    <div class="card candidate">
+      <p>${escapeHtml(text)}</p>
+      <button class="btn small" data-idx="${i}">コピーして履歴に保存</button>
+    </div>
+  `).join('');
+
+  wrap.querySelectorAll('button[data-idx]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const text = candidates[Number(btn.dataset.idx)];
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (e) { /* クリップボード権限がない環境では無視 */ }
+      btn.disabled = true;
+      btn.textContent = '保存中...';
+      try {
+        await apiPost('savePost', { productId, body: text });
+        btn.textContent = '保存済み（コピー済み）';
+        showToast('コピーして履歴に保存しました');
+      } catch (err) {
+        btn.textContent = '保存失敗: ' + err.message;
+        btn.disabled = false;
+      }
+    });
+  });
+}
+
+// ====== 投稿履歴 ======
+async function loadPosts() {
+  const listEl = document.getElementById('postList');
+  listEl.innerHTML = '<div class="empty">読み込み中...</div>';
+  try {
+    const posts = await apiGet('getPosts', currentProductId ? { productId: currentProductId } : {});
+    if (!posts.length) {
+      listEl.innerHTML = '<div class="empty">まだ投稿履歴がありません</div>';
+      return;
+    }
+    listEl.innerHTML = posts.map(p => `
+      <div class="post-item" data-postid="${p.postId}">
+        <p>${escapeHtml(p.body)}</p>
+        <div class="metrics-inputs">
+          <input type="number" placeholder="インプレッション" class="m-impressions" value="${p.impressions || ''}">
+          <input type="number" placeholder="クリック数" class="m-clicks" value="${p.clicks || ''}">
+          <input type="number" placeholder="保存数" class="m-saves" value="${p.saves || ''}">
+          <button class="btn small m-save">数値を保存</button>
+        </div>
+      </div>
+    `).join('');
+
+    listEl.querySelectorAll('.post-item').forEach(item => {
+      item.querySelector('.m-save').addEventListener('click', async () => {
+        const postId = item.dataset.postid;
+        const impressions = item.querySelector('.m-impressions').value;
+        const clicks = item.querySelector('.m-clicks').value;
+        const saves = item.querySelector('.m-saves').value;
+        try {
+          await apiPost('updateMetrics', { postId, impressions, clicks, saves });
+          showToast('実績を保存しました');
+        } catch (err) {
+          alert('エラー: ' + err.message);
+        }
+      });
+    });
+  } catch (err) {
+    listEl.innerHTML = `<div class="empty">読み込みエラー: ${escapeHtml(err.message)}</div>`;
+  }
+}
+
+function escapeHtml(str) {
+  if (str === undefined || str === null) return '';
+  return String(str)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+// ====== 初期化 ======
+(async function init() {
+  if (GAS_URL.includes('PASTE_YOUR_GAS_WEBAPP_URL_HERE')) {
+    document.querySelector('main').innerHTML =
+      '<div class="card"><b>設定が必要です:</b> index.html 内の GAS_URL に、デプロイしたGASウェブアプリのURLを設定してください。</div>';
+    return;
+  }
+  try {
+    await loadProducts();
+  } catch (err) {
+    document.getElementById('dashboardStatus').textContent = '初期化エラー: ' + err.message;
+  }
+})();
+</script>
+
+</body>
+</html>
