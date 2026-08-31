@@ -31,7 +31,6 @@
     justify-content: space-between;
   }
   header h1 { font-size: 18px; margin: 0; letter-spacing: 0.02em; }
-  header .product-select { font-size: 13px; color: var(--muted); }
   nav {
     display: flex;
     gap: 4px;
@@ -49,7 +48,7 @@
     border-bottom: 2px solid transparent;
   }
   nav button.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
-  main { max-width: 760px; margin: 0 auto; padding: 20px; }
+  main { max-width: 780px; margin: 0 auto; padding: 20px; }
   section { display: none; }
   section.active { display: block; }
   .card {
@@ -84,10 +83,12 @@
   .btn:disabled { opacity: 0.5; cursor: default; }
   .btn.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
   .btn.small { padding: 6px 12px; font-size: 12px; margin-top: 0; }
+  .btn.ghost { background: #fff; color: var(--accent); border: 1px solid var(--border); }
   .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-  .pr-ratio-options { display: flex; gap: 8px; margin-top: 6px; }
-  .pr-ratio-options button {
+  .option-row { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+  .option-row button {
     flex: 1;
+    min-width: 100px;
     padding: 8px;
     border: 1px solid var(--border);
     background: #fff;
@@ -95,7 +96,7 @@
     cursor: pointer;
     font-size: 13px;
   }
-  .pr-ratio-options button.selected { background: var(--accent-light); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .option-row button.selected { background: var(--accent-light); border-color: var(--accent); color: var(--accent); font-weight: 600; }
   .trend-list { font-size: 13px; color: var(--muted); max-height: 160px; overflow-y: auto; }
   .trend-list div { padding: 4px 0; border-bottom: 1px dashed var(--border); }
   .candidate {
@@ -106,6 +107,28 @@
     background: #fdfcfa;
   }
   .candidate p { margin: 0 0 8px; white-space: pre-wrap; font-size: 14px; line-height: 1.6; }
+  .candidate .tag {
+    display: inline-block;
+    font-size: 11px;
+    color: var(--accent);
+    background: var(--accent-light);
+    padding: 2px 8px;
+    border-radius: 10px;
+    margin-bottom: 6px;
+  }
+  .subblock {
+    border-top: 1px dashed var(--border);
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+  .subblock .label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .subblock p { font-size: 13px; color: #444; }
+  .scene-row { display: flex; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--border); font-size: 13px; }
+  .scene-row .time { flex: 0 0 70px; color: var(--muted); font-weight: 600; }
+  .scene-row .content { flex: 1; }
+  .scene-row .content .telop { font-weight: 600; margin-bottom: 2px; }
+  .scene-row .content .visual { color: var(--muted); }
+  .platform-title { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
   .post-item { border-bottom: 1px solid var(--border); padding: 12px 0; }
   .post-item p { margin: 0 0 8px; white-space: pre-wrap; font-size: 14px; }
   .metrics-inputs { display: flex; gap: 8px; }
@@ -119,6 +142,11 @@
     font-size: 13px; opacity: 0; transition: opacity 0.2s; pointer-events: none;
   }
   .toast.show { opacity: 1; }
+  .history-toggle { display: flex; gap: 8px; margin-bottom: 16px; }
+  .history-toggle button {
+    padding: 8px 16px; border: 1px solid var(--border); background: #fff; border-radius: 6px; cursor: pointer; font-size: 13px;
+  }
+  .history-toggle button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
 </style>
 </head>
 <body>
@@ -138,25 +166,35 @@
 
 <main>
 
-  <!-- ダッシュボード: トレンド取得 → 投稿生成 → コピー -->
+  <!-- ダッシュボード -->
   <section id="tab-dashboard" class="active">
     <div class="card">
       <div class="row">
         <button class="btn" id="btnFetchTrends">① トレンドを取得</button>
         <button class="btn" id="btnGenerate" disabled>② 投稿候補を10件生成</button>
+        <button class="btn ghost" id="btnGenerateVideo" disabled>③ ショート動画台本を生成</button>
       </div>
       <div class="status" id="dashboardStatus"></div>
       <div class="trend-list" id="trendList"></div>
     </div>
 
     <div id="candidatesWrap"></div>
+    <div id="videoScriptsWrap"></div>
   </section>
 
-  <!-- 投稿履歴: 実績の手入力 -->
+  <!-- 投稿履歴 -->
   <section id="tab-history">
-    <div class="card">
+    <div class="history-toggle">
+      <button id="btnShowPosts" class="active">投稿</button>
+      <button id="btnShowVideoScripts">動画台本</button>
+    </div>
+    <div class="card" id="postHistoryCard">
       <h3 style="margin-top:0;">投稿履歴・実績入力</h3>
       <div id="postList"><div class="empty">読み込み中...</div></div>
+    </div>
+    <div class="card" id="videoHistoryCard" style="display:none;">
+      <h3 style="margin-top:0;">保存済み動画台本</h3>
+      <div id="videoScriptHistoryList"><div class="empty">読み込み中...</div></div>
     </div>
   </section>
 
@@ -165,22 +203,28 @@
     <div class="card">
       <h3 style="margin-top:0;">商品設定</h3>
       <label>商品名</label>
-      <input type="text" id="p_name" placeholder="例: 写メモVoice">
+      <input type="text" id="p_name" placeholder="例: 写メモdeMAP">
       <label>URL</label>
       <input type="url" id="p_url" placeholder="https://...">
       <label>商品説明</label>
       <textarea id="p_description"></textarea>
       <label>ターゲット</label>
-      <textarea id="p_target"></textarea>
+      <textarea id="p_target" placeholder="例: 一人親方、小規模工務店、点検・巡回業務の担当者など、具体的な職種を書くと投稿にそのまま反映されます"></textarea>
       <label>強み</label>
       <textarea id="p_strengths"></textarea>
       <label>CTA（行動喚起文）</label>
-      <input type="text" id="p_cta" placeholder="例: βテスターに応募する">
+      <input type="text" id="p_cta" placeholder="例: 無料でβテスターに応募する(感想だけでもOK)">
       <label>商品PR比率</label>
-      <div class="pr-ratio-options" id="prRatioOptions">
+      <div class="option-row" id="prRatioOptions">
         <button data-ratio="20">20%（有益情報中心）</button>
         <button data-ratio="50">50%（バランス）</button>
         <button data-ratio="80">80%（商品紹介中心）</button>
+      </div>
+      <label>画像スタイル（Gemini画像プロンプトに反映）</label>
+      <div class="option-row" id="imageStyleOptions">
+        <button data-style="photo">写実的</button>
+        <button data-style="illustration">イラスト風</button>
+        <button data-style="icon">アイコン風</button>
       </div>
       <div class="row">
         <button class="btn" id="btnSaveProduct">保存</button>
@@ -196,7 +240,6 @@
 
 <script>
 // ====== 設定 ======
-// GASをウェブアプリとしてデプロイした後、発行されたURLをここに設定してください
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbyhdgPBmn1vtULXPSL36I9SNLs1590jQxG7JIQ825xiUY_fkFubVePwEGv9_wJqJGj6uw/exec';
 
 // ====== 状態 ======
@@ -204,9 +247,10 @@ let products = [];
 let currentProductId = localStorage.getItem('myshitsuji_currentProductId') || null;
 let currentTrends = [];
 let selectedPrRatio = 20;
+let selectedImageStyle = 'photo';
+let candidateSaved = [];
 
 // ====== API呼び出しヘルパー ======
-// GAS特有のCORS制約回避のため、POSTは text/plain で送る(preflightを発生させない)
 async function apiGet(action, params = {}) {
   const qs = new URLSearchParams({ action, ...params }).toString();
   const res = await fetch(`${GAS_URL}?${qs}`);
@@ -233,6 +277,10 @@ function showToast(msg) {
   setTimeout(() => t.classList.remove('show'), 2000);
 }
 
+function copyToClipboard(text) {
+  try { navigator.clipboard.writeText(text); } catch (e) { /* 権限がない環境では無視 */ }
+}
+
 // ====== タブ切り替え ======
 document.querySelectorAll('nav button').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -240,8 +288,24 @@ document.querySelectorAll('nav button').forEach(btn => {
     document.querySelectorAll('main section').forEach(s => s.classList.remove('active'));
     btn.classList.add('active');
     document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
-    if (btn.dataset.tab === 'history') loadPosts();
+    if (btn.dataset.tab === 'history') {
+      loadPosts();
+      loadVideoScriptHistory();
+    }
   });
+});
+
+document.getElementById('btnShowPosts').addEventListener('click', () => {
+  document.getElementById('btnShowPosts').classList.add('active');
+  document.getElementById('btnShowVideoScripts').classList.remove('active');
+  document.getElementById('postHistoryCard').style.display = '';
+  document.getElementById('videoHistoryCard').style.display = 'none';
+});
+document.getElementById('btnShowVideoScripts').addEventListener('click', () => {
+  document.getElementById('btnShowVideoScripts').classList.add('active');
+  document.getElementById('btnShowPosts').classList.remove('active');
+  document.getElementById('postHistoryCard').style.display = 'none';
+  document.getElementById('videoHistoryCard').style.display = '';
 });
 
 // ====== 商品切替 ======
@@ -266,7 +330,9 @@ function renderProductForm() {
   document.getElementById('p_strengths').value = p ? p.strengths : '';
   document.getElementById('p_cta').value = p ? p.cta : '';
   selectedPrRatio = p ? Number(p.prRatio) || 20 : 20;
+  selectedImageStyle = (p && p.imageStyle) ? p.imageStyle : 'photo';
   updatePrRatioButtons();
+  updateImageStyleButtons();
 }
 
 function updatePrRatioButtons() {
@@ -274,12 +340,17 @@ function updatePrRatioButtons() {
     b.classList.toggle('selected', Number(b.dataset.ratio) === selectedPrRatio);
   });
 }
+function updateImageStyleButtons() {
+  document.querySelectorAll('#imageStyleOptions button').forEach(b => {
+    b.classList.toggle('selected', b.dataset.style === selectedImageStyle);
+  });
+}
 
 document.querySelectorAll('#prRatioOptions button').forEach(b => {
-  b.addEventListener('click', () => {
-    selectedPrRatio = Number(b.dataset.ratio);
-    updatePrRatioButtons();
-  });
+  b.addEventListener('click', () => { selectedPrRatio = Number(b.dataset.ratio); updatePrRatioButtons(); });
+});
+document.querySelectorAll('#imageStyleOptions button').forEach(b => {
+  b.addEventListener('click', () => { selectedImageStyle = b.dataset.style; updateImageStyleButtons(); });
 });
 
 // ====== 商品保存 ======
@@ -293,7 +364,8 @@ async function saveProduct(asNew) {
     target: document.getElementById('p_target').value.trim(),
     strengths: document.getElementById('p_strengths').value.trim(),
     cta: document.getElementById('p_cta').value.trim(),
-    prRatio: selectedPrRatio
+    prRatio: selectedPrRatio,
+    imageStyle: selectedImageStyle
   };
   if (!payload.name) {
     statusEl.textContent = '商品名を入力してください';
@@ -342,6 +414,7 @@ document.getElementById('btnFetchTrends').addEventListener('click', async () => 
     ).join('') || '<div>取得結果なし</div>';
     statusEl.textContent = `${currentTrends.length}件のトレンドを取得しました`;
     document.getElementById('btnGenerate').disabled = false;
+    document.getElementById('btnGenerateVideo').disabled = false;
   } catch (err) {
     statusEl.textContent = 'エラー: ' + err.message;
     statusEl.classList.add('error');
@@ -350,7 +423,7 @@ document.getElementById('btnFetchTrends').addEventListener('click', async () => 
   }
 });
 
-// ====== ダッシュボード: 投稿生成 ======
+// ====== ダッシュボード: 投稿+画像プロンプト生成 ======
 document.getElementById('btnGenerate').addEventListener('click', async () => {
   const statusEl = document.getElementById('dashboardStatus');
   const product = products.find(p => p.productId === currentProductId);
@@ -359,11 +432,12 @@ document.getElementById('btnGenerate').addEventListener('click', async () => {
     statusEl.classList.add('error');
     return;
   }
-  statusEl.textContent = '投稿候補を生成中...(10〜20秒程度)';
+  statusEl.textContent = '投稿候補と画像プロンプトを生成中...(20〜40秒程度)';
   statusEl.classList.remove('error');
   document.getElementById('btnGenerate').disabled = true;
   try {
     const candidates = await apiPost('generatePosts', { product, trends: currentTrends });
+    candidateSaved = candidates.map(() => false);
     renderCandidates(candidates, product.productId);
     statusEl.textContent = `${candidates.length}件の投稿候補を生成しました`;
   } catch (err) {
@@ -374,27 +448,135 @@ document.getElementById('btnGenerate').addEventListener('click', async () => {
   }
 });
 
+const TONE_LABELS = {
+  question: '問いかけ型',
+  before_after: 'Before/After型',
+  case_study: '事例紹介型',
+  number: '数字訴求型',
+  other: 'その他'
+};
+
 function renderCandidates(candidates, productId) {
   const wrap = document.getElementById('candidatesWrap');
-  wrap.innerHTML = candidates.map((text, i) => `
-    <div class="card candidate">
-      <p>${escapeHtml(text)}</p>
-      <button class="btn small" data-idx="${i}">コピーして履歴に保存</button>
+  wrap.innerHTML = candidates.map((c, i) => `
+    <div class="card candidate" data-idx="${i}">
+      ${c.tone ? `<span class="tag">${escapeHtml(TONE_LABELS[c.tone] || c.tone)}</span>` : ''}
+      <p>${escapeHtml(c.body || '')}</p>
+      <button class="btn small btn-copy-post" data-idx="${i}">投稿文をコピー(履歴に保存)</button>
+      ${c.imagePrompt ? `
+        <div class="subblock">
+          <div class="label">画像生成プロンプト(Gemini用)</div>
+          <p>${escapeHtml(c.imagePrompt)}</p>
+          <button class="btn small ghost btn-copy-image" data-idx="${i}">画像プロンプトをコピー(履歴に保存)</button>
+        </div>
+      ` : ''}
     </div>
   `).join('');
 
-  wrap.querySelectorAll('button[data-idx]').forEach(btn => {
+  async function ensureSaved(idx) {
+    if (candidateSaved[idx]) return;
+    await apiPost('savePost', { productId, body: candidates[idx].body, imagePrompt: candidates[idx].imagePrompt || '' });
+    candidateSaved[idx] = true;
+  }
+
+  wrap.querySelectorAll('.btn-copy-post').forEach(btn => {
     btn.addEventListener('click', async () => {
-      const text = candidates[Number(btn.dataset.idx)];
-      try {
-        await navigator.clipboard.writeText(text);
-      } catch (e) { /* クリップボード権限がない環境では無視 */ }
+      const idx = Number(btn.dataset.idx);
+      copyToClipboard(candidates[idx].body || '');
       btn.disabled = true;
       btn.textContent = '保存中...';
       try {
-        await apiPost('savePost', { productId, body: text });
-        btn.textContent = '保存済み（コピー済み）';
-        showToast('コピーして履歴に保存しました');
+        await ensureSaved(idx);
+        btn.textContent = 'コピー＆保存済み';
+        showToast('投稿文をコピーして履歴に保存しました');
+      } catch (err) {
+        btn.textContent = '保存失敗: ' + err.message;
+        btn.disabled = false;
+      }
+    });
+  });
+
+  wrap.querySelectorAll('.btn-copy-image').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const idx = Number(btn.dataset.idx);
+      copyToClipboard(candidates[idx].imagePrompt || '');
+      btn.disabled = true;
+      btn.textContent = '保存中...';
+      try {
+        await ensureSaved(idx);
+        btn.textContent = 'コピー＆保存済み';
+        showToast('画像プロンプトをコピーして履歴に保存しました');
+      } catch (err) {
+        btn.textContent = '保存失敗: ' + err.message;
+        btn.disabled = false;
+      }
+    });
+  });
+}
+
+// ====== ダッシュボード: 動画台本生成 ======
+document.getElementById('btnGenerateVideo').addEventListener('click', async () => {
+  const statusEl = document.getElementById('dashboardStatus');
+  const product = products.find(p => p.productId === currentProductId);
+  if (!product) {
+    statusEl.textContent = '先に商品設定タブで商品を登録・選択してください';
+    statusEl.classList.add('error');
+    return;
+  }
+  statusEl.textContent = '動画台本を生成中...(20〜40秒程度)';
+  statusEl.classList.remove('error');
+  document.getElementById('btnGenerateVideo').disabled = true;
+  try {
+    const scripts = await apiPost('generateVideoScripts', { product, trends: currentTrends });
+    renderVideoScripts(scripts, product.productId);
+    statusEl.textContent = `${scripts.length}プラットフォーム分の台本を生成しました`;
+  } catch (err) {
+    statusEl.textContent = 'エラー: ' + err.message;
+    statusEl.classList.add('error');
+  } finally {
+    document.getElementById('btnGenerateVideo').disabled = false;
+  }
+});
+
+const PLATFORM_LABELS = {
+  youtube_shorts: 'YouTubeショート',
+  instagram_reels: 'Instagramリール',
+  tiktok: 'TikTok'
+};
+
+function scenesToText(scenes) {
+  return (scenes || []).map(s => `${s.time}｜テロップ:${s.telop}｜映像:${s.visual}`).join('\n');
+}
+
+function renderVideoScripts(scripts, productId) {
+  const wrap = document.getElementById('videoScriptsWrap');
+  wrap.innerHTML = scripts.map((s, i) => `
+    <div class="card" data-idx="${i}">
+      <div class="platform-title">${escapeHtml(PLATFORM_LABELS[s.platform] || s.platform)}</div>
+      ${(s.scenes || []).map(sc => `
+        <div class="scene-row">
+          <div class="time">${escapeHtml(sc.time || '')}</div>
+          <div class="content">
+            <div class="telop">${escapeHtml(sc.telop || '')}</div>
+            <div class="visual">映像: ${escapeHtml(sc.visual || '')}</div>
+          </div>
+        </div>
+      `).join('')}
+      <button class="btn small btn-copy-script" data-idx="${i}">コピーして履歴に保存</button>
+    </div>
+  `).join('');
+
+  wrap.querySelectorAll('.btn-copy-script').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const idx = Number(btn.dataset.idx);
+      const s = scripts[idx];
+      copyToClipboard(scenesToText(s.scenes));
+      btn.disabled = true;
+      btn.textContent = '保存中...';
+      try {
+        await apiPost('saveVideoScript', { productId, platform: s.platform, scenes: s.scenes });
+        btn.textContent = 'コピー＆保存済み';
+        showToast('動画台本をコピーして履歴に保存しました');
       } catch (err) {
         btn.textContent = '保存失敗: ' + err.message;
         btn.disabled = false;
@@ -416,6 +598,7 @@ async function loadPosts() {
     listEl.innerHTML = posts.map(p => `
       <div class="post-item" data-postid="${p.postId}">
         <p>${escapeHtml(p.body)}</p>
+        ${p.imagePrompt ? `<div class="subblock"><div class="label">画像プロンプト</div><p>${escapeHtml(p.imagePrompt)}</p></div>` : ''}
         <div class="metrics-inputs">
           <input type="number" placeholder="インプレッション" class="m-impressions" value="${p.impressions || ''}">
           <input type="number" placeholder="クリック数" class="m-clicks" value="${p.clicks || ''}">
@@ -439,6 +622,35 @@ async function loadPosts() {
         }
       });
     });
+  } catch (err) {
+    listEl.innerHTML = `<div class="empty">読み込みエラー: ${escapeHtml(err.message)}</div>`;
+  }
+}
+
+// ====== 動画台本履歴 ======
+async function loadVideoScriptHistory() {
+  const listEl = document.getElementById('videoScriptHistoryList');
+  listEl.innerHTML = '<div class="empty">読み込み中...</div>';
+  try {
+    const scripts = await apiGet('getVideoScripts', currentProductId ? { productId: currentProductId } : {});
+    if (!scripts.length) {
+      listEl.innerHTML = '<div class="empty">まだ保存済みの動画台本がありません</div>';
+      return;
+    }
+    listEl.innerHTML = scripts.map(s => `
+      <div class="card">
+        <div class="platform-title">${escapeHtml(PLATFORM_LABELS[s.platform] || s.platform)}</div>
+        ${(s.scenes || []).map(sc => `
+          <div class="scene-row">
+            <div class="time">${escapeHtml(sc.time || '')}</div>
+            <div class="content">
+              <div class="telop">${escapeHtml(sc.telop || '')}</div>
+              <div class="visual">映像: ${escapeHtml(sc.visual || '')}</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `).join('');
   } catch (err) {
     listEl.innerHTML = `<div class="empty">読み込みエラー: ${escapeHtml(err.message)}</div>`;
   }
