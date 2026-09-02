@@ -169,6 +169,8 @@
   <!-- ダッシュボード -->
   <section id="tab-dashboard" class="active">
     <div class="card">
+      <label style="margin-top:0;">ペルソナ(任意。指定するとターゲットをこちらに差し替えます)</label>
+      <select id="personaSelect"><option value="">商品設定のターゲットをそのまま使う</option></select>
       <div class="row">
         <button class="btn" id="btnFetchTrends">① トレンドを取得</button>
         <button class="btn" id="btnGenerate" disabled>② 投稿候補を10件生成</button>
@@ -232,6 +234,23 @@
       </div>
       <div class="status" id="productStatus"></div>
     </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;">ペルソナ管理</h3>
+      <p class="status" style="margin-top:0;">同じ商品でも、ターゲットを絞ったバリエーションを複数登録できます。ダッシュボードで生成時に選ぶと、ここで設定したターゲットとキーワードが優先されます。</p>
+      <div id="personaList"><div class="empty">商品を選択してください</div></div>
+      <div class="row" style="margin-top:14px;">
+        <input type="text" id="persona_name" placeholder="ペルソナ名 (例: 一人親方向け)">
+      </div>
+      <label>ターゲット(このペルソナ専用の詳しい説明)</label>
+      <textarea id="persona_target" placeholder="例: 一人親方。Excelも台帳ソフトも使わず、紙のメモと写真だけで現場管理している"></textarea>
+      <label>重視するキーワード(カンマ区切り、任意)</label>
+      <input type="text" id="persona_keywords" placeholder="例: 一人親方, 手書きメモ, 現場写真">
+      <div class="row">
+        <button class="btn" id="btnAddPersona">このペルソナを追加</button>
+      </div>
+      <div class="status" id="personaStatus"></div>
+    </div>
   </section>
 
 </main>
@@ -249,6 +268,8 @@ let currentTrends = [];
 let selectedPrRatio = 20;
 let selectedImageStyle = 'photo';
 let candidateSaved = [];
+let personas = [];
+let currentPersonaId = '';
 
 // ====== API呼び出しヘルパー ======
 async function apiGet(action, params = {}) {
@@ -309,10 +330,11 @@ document.getElementById('btnShowVideoScripts').addEventListener('click', () => {
 });
 
 // ====== 商品切替 ======
-document.getElementById('productSwitcher').addEventListener('change', (e) => {
+document.getElementById('productSwitcher').addEventListener('change', async (e) => {
   currentProductId = e.target.value || null;
   localStorage.setItem('myshitsuji_currentProductId', currentProductId || '');
   renderProductForm();
+  await loadPersonas();
 });
 
 function renderProductSwitcher() {
@@ -381,6 +403,7 @@ async function saveProduct(asNew) {
     localStorage.setItem('myshitsuji_currentProductId', currentProductId);
     renderProductSwitcher();
     renderProductForm();
+    await loadPersonas();
     statusEl.textContent = '保存しました';
     showToast('商品情報を保存しました');
   } catch (err) {
@@ -398,7 +421,101 @@ async function loadProducts() {
     currentProductId = products[0].productId;
   }
   renderProductForm();
+  await loadPersonas();
 }
+
+// ====== ペルソナ管理 ======
+async function loadPersonas() {
+  if (!currentProductId) {
+    personas = [];
+    currentPersonaId = '';
+    renderPersonaSelect();
+    renderPersonaList();
+    return;
+  }
+  try {
+    personas = await apiGet('getPersonas', { productId: currentProductId });
+  } catch (err) {
+    personas = [];
+  }
+  currentPersonaId = '';
+  renderPersonaSelect();
+  renderPersonaList();
+}
+
+function renderPersonaSelect() {
+  const sel = document.getElementById('personaSelect');
+  sel.innerHTML = '<option value="">商品設定のターゲットをそのまま使う</option>' +
+    personas.map(p => `<option value="${p.personaId}">${escapeHtml(p.name)}</option>`).join('');
+  sel.value = currentPersonaId;
+}
+document.getElementById('personaSelect').addEventListener('change', (e) => {
+  currentPersonaId = e.target.value || '';
+});
+
+function renderPersonaList() {
+  const listEl = document.getElementById('personaList');
+  if (!currentProductId) {
+    listEl.innerHTML = '<div class="empty">商品を選択してください</div>';
+    return;
+  }
+  if (!personas.length) {
+    listEl.innerHTML = '<div class="empty">まだペルソナが登録されていません</div>';
+    return;
+  }
+  listEl.innerHTML = personas.map(p => `
+    <div class="post-item" data-personaid="${p.personaId}">
+      <p><strong>${escapeHtml(p.name)}</strong></p>
+      <p style="font-size:13px;color:var(--muted);">${escapeHtml(p.target || '')}</p>
+      ${p.keywords ? `<p style="font-size:12px;color:var(--muted);">キーワード: ${escapeHtml(p.keywords)}</p>` : ''}
+      <button class="btn small secondary btn-delete-persona" data-personaid="${p.personaId}">削除</button>
+    </div>
+  `).join('');
+
+  listEl.querySelectorAll('.btn-delete-persona').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if (!confirm('このペルソナを削除しますか？(過去の投稿履歴は残ります)')) return;
+      try {
+        await apiPost('deletePersona', { personaId: btn.dataset.personaid });
+        await loadPersonas();
+        showToast('ペルソナを削除しました');
+      } catch (err) {
+        alert('エラー: ' + err.message);
+      }
+    });
+  });
+}
+
+document.getElementById('btnAddPersona').addEventListener('click', async () => {
+  const statusEl = document.getElementById('personaStatus');
+  if (!currentProductId) {
+    statusEl.textContent = '先に商品を選択・登録してください';
+    statusEl.classList.add('error');
+    return;
+  }
+  const name = document.getElementById('persona_name').value.trim();
+  const target = document.getElementById('persona_target').value.trim();
+  const keywords = document.getElementById('persona_keywords').value.trim();
+  if (!name) {
+    statusEl.textContent = 'ペルソナ名を入力してください';
+    statusEl.classList.add('error');
+    return;
+  }
+  statusEl.textContent = '保存中...';
+  statusEl.classList.remove('error');
+  try {
+    await apiPost('savePersona', { productId: currentProductId, name, target, keywords });
+    document.getElementById('persona_name').value = '';
+    document.getElementById('persona_target').value = '';
+    document.getElementById('persona_keywords').value = '';
+    await loadPersonas();
+    statusEl.textContent = '追加しました';
+    showToast('ペルソナを追加しました');
+  } catch (err) {
+    statusEl.textContent = 'エラー: ' + err.message;
+    statusEl.classList.add('error');
+  }
+});
 
 // ====== ダッシュボード: トレンド取得 ======
 document.getElementById('btnFetchTrends').addEventListener('click', async () => {
@@ -435,10 +552,11 @@ document.getElementById('btnGenerate').addEventListener('click', async () => {
   statusEl.textContent = '投稿候補と画像プロンプトを生成中...(20〜40秒程度)';
   statusEl.classList.remove('error');
   document.getElementById('btnGenerate').disabled = true;
+  const persona = personas.find(p => p.personaId === currentPersonaId) || null;
   try {
-    const candidates = await apiPost('generatePosts', { product, trends: currentTrends });
+    const candidates = await apiPost('generatePosts', { product, trends: currentTrends, persona });
     candidateSaved = candidates.map(() => false);
-    renderCandidates(candidates, product.productId);
+    renderCandidates(candidates, product.productId, persona);
     statusEl.textContent = `${candidates.length}件の投稿候補を生成しました`;
   } catch (err) {
     statusEl.textContent = 'エラー: ' + err.message;
@@ -456,7 +574,7 @@ const TONE_LABELS = {
   other: 'その他'
 };
 
-function renderCandidates(candidates, productId) {
+function renderCandidates(candidates, productId, persona) {
   const wrap = document.getElementById('candidatesWrap');
   wrap.innerHTML = candidates.map((c, i) => `
     <div class="card candidate" data-idx="${i}">
@@ -475,7 +593,13 @@ function renderCandidates(candidates, productId) {
 
   async function ensureSaved(idx) {
     if (candidateSaved[idx]) return;
-    await apiPost('savePost', { productId, body: candidates[idx].body, imagePrompt: candidates[idx].imagePrompt || '' });
+    await apiPost('savePost', {
+      productId,
+      body: candidates[idx].body,
+      imagePrompt: candidates[idx].imagePrompt || '',
+      personaId: persona ? persona.personaId : '',
+      personaName: persona ? persona.name : ''
+    });
     candidateSaved[idx] = true;
   }
 
@@ -526,9 +650,10 @@ document.getElementById('btnGenerateVideo').addEventListener('click', async () =
   statusEl.textContent = '動画台本を生成中...(20〜40秒程度)';
   statusEl.classList.remove('error');
   document.getElementById('btnGenerateVideo').disabled = true;
+  const persona = personas.find(p => p.personaId === currentPersonaId) || null;
   try {
-    const scripts = await apiPost('generateVideoScripts', { product, trends: currentTrends });
-    renderVideoScripts(scripts, product.productId);
+    const scripts = await apiPost('generateVideoScripts', { product, trends: currentTrends, persona });
+    renderVideoScripts(scripts, product.productId, persona);
     statusEl.textContent = `${scripts.length}プラットフォーム分の台本を生成しました`;
   } catch (err) {
     statusEl.textContent = 'エラー: ' + err.message;
@@ -548,7 +673,7 @@ function scenesToText(scenes) {
   return (scenes || []).map(s => `${s.time}｜テロップ:${s.telop}｜映像:${s.visual}`).join('\n');
 }
 
-function renderVideoScripts(scripts, productId) {
+function renderVideoScripts(scripts, productId, persona) {
   const wrap = document.getElementById('videoScriptsWrap');
   wrap.innerHTML = scripts.map((s, i) => `
     <div class="card" data-idx="${i}">
@@ -574,7 +699,13 @@ function renderVideoScripts(scripts, productId) {
       btn.disabled = true;
       btn.textContent = '保存中...';
       try {
-        await apiPost('saveVideoScript', { productId, platform: s.platform, scenes: s.scenes });
+        await apiPost('saveVideoScript', {
+          productId,
+          platform: s.platform,
+          scenes: s.scenes,
+          personaId: persona ? persona.personaId : '',
+          personaName: persona ? persona.name : ''
+        });
         btn.textContent = 'コピー＆保存済み';
         showToast('動画台本をコピーして履歴に保存しました');
       } catch (err) {
@@ -597,6 +728,7 @@ async function loadPosts() {
     }
     listEl.innerHTML = posts.map(p => `
       <div class="post-item" data-postid="${p.postId}">
+        ${p.personaName ? `<span class="tag">${escapeHtml(p.personaName)}</span>` : ''}
         <p>${escapeHtml(p.body)}</p>
         ${p.imagePrompt ? `<div class="subblock"><div class="label">画像プロンプト</div><p>${escapeHtml(p.imagePrompt)}</p></div>` : ''}
         <div class="metrics-inputs">
@@ -639,7 +771,7 @@ async function loadVideoScriptHistory() {
     }
     listEl.innerHTML = scripts.map(s => `
       <div class="card">
-        <div class="platform-title">${escapeHtml(PLATFORM_LABELS[s.platform] || s.platform)}</div>
+        <div class="platform-title">${escapeHtml(PLATFORM_LABELS[s.platform] || s.platform)}${s.personaName ? ` <span class="tag">${escapeHtml(s.personaName)}</span>` : ''}</div>
         ${(s.scenes || []).map(sc => `
           <div class="scene-row">
             <div class="time">${escapeHtml(sc.time || '')}</div>
