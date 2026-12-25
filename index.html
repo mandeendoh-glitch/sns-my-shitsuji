@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MY執事 無料版｜SNS投稿文づくりの相棒</title>
+<title>SNS執事｜SNSの投稿文を10案、無料でつくるお手伝い</title>
+<meta name="description" content="売りたいもの・伝えたいことを3つ書くだけ。AIへの頼み方を執事が代わりに書きます。無料・登録なし。">
 <style>
   :root {
     --bg: #f7f6f3;
@@ -167,21 +168,57 @@
   ol.howto { padding-left: 20px; font-size: 14px; }
   ol.howto li { margin-bottom: 6px; }
   footer { text-align: center; font-size: 12px; color: var(--muted); padding: 24px 20px 40px; }
+
+  /* ===== 読みやすさ優先（スマホ基準） ===== */
+  body { font-size: 17px; line-height: 1.75; -webkit-text-size-adjust: 100%; overflow-wrap: anywhere; }
+  header { padding: 12px 16px; }
+  header h1 { font-size: 21px; } header h1 small { font-size: 14px; }
+  header.noproduct > div { display: none; }
+  nav { display: grid; grid-template-columns: repeat(4, 1fr); padding: 0; gap: 0; }
+  nav button { font-size: 15px; padding: 12px 2px; min-height: 48px; }
+  main { padding: 16px; max-width: 680px; }
+  .card { padding: 18px 16px; }
+  .card h3 { font-size: 20px; line-height: 1.5; }
+  .step { width: 30px; height: 30px; line-height: 30px; font-size: 17px; }
+  label { font-size: 16px; color: var(--text); font-weight: 600; margin-top: 16px; }
+  .hint, .status, .notice, .empty, .subblock p, .scene-row { font-size: 15px; }
+  .hint, .status, .empty, footer { color: #5f5b52; }
+  .status { font-weight: 600; } .status.ok { color: var(--accent); }
+  input[type=text], input[type=url], input[type=number], textarea, select { font-size: 17px; padding: 12px; }
+  textarea { min-height: 84px; line-height: 1.6; } textarea.big { min-height: 130px; } textarea.mono { font-size: 14px; }
+  .btn { font-size: 17px; padding: 13px 18px; min-height: 48px; }
+  .btn.small { font-size: 15px; padding: 10px 14px; min-height: 44px; }
+  .btn.main { width: 100%; font-size: 19px; font-weight: 700; padding: 16px; }
+  .option-row button { font-size: 16px; padding: 11px 6px; min-height: 48px; min-width: 130px; color: var(--text); }
+  .ai-links a { flex: 1; min-width: 96px; text-align: center; }
+  .candidate p, .post-item p, ol.howto { font-size: 17px; }
+  .tag, .charcount, .post-item .date, .subblock .label { font-size: 14px; }
+  .history-toggle button, .toast { font-size: 16px; }
+  footer { font-size: 14px; }
+  .hero { background: var(--accent); color: #fff; border-radius: 14px; padding: 22px 18px; margin-bottom: 16px; }
+  .hero h2 { font-size: 27px; line-height: 1.4; margin: 0 0 10px; }
+  .hero p { margin: 0; font-size: 17px; }
+  .hero .free { display: inline-block; background: #fff; color: var(--accent); font-weight: 700; font-size: 15px; border-radius: 6px; padding: 3px 10px; margin-bottom: 12px; }
+  .sample { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  .sample b { font-size: 16px; color: var(--accent); } .sample p { margin: 4px 0 0; }
+  .sample .out { background: var(--accent-light); border-radius: 8px; padding: 12px 14px; margin-top: 6px; }
+  .sample .sep { margin: 12px 0 0; }
+  details summary { font-size: 16px; font-weight: 600; color: var(--accent); padding: 14px 0 0; cursor: pointer; }
 </style>
 </head>
 <body>
 
-<header>
-  <h1>MY執事<small>無料版</small></h1>
+<header id="top">
+  <h1>SNS執事<small>無料版</small></h1>
   <div>
     <select id="productSwitcher"><option value="">商品・テーマを選択</option></select>
   </div>
 </header>
 
 <nav>
-  <button data-tab="dashboard" class="active">投稿文をつくる</button>
-  <button data-tab="history">投稿履歴</button>
-  <button data-tab="product">商品・テーマ設定</button>
+  <button data-tab="dashboard" class="active">つくる</button>
+  <button data-tab="history">履歴</button>
+  <button data-tab="product">設定</button>
   <button data-tab="guide">使い方</button>
 </nav>
 
@@ -189,56 +226,81 @@
 
   <!-- 投稿文をつくる -->
   <section id="tab-dashboard" class="active">
-    <div class="notice">
-      このアプリは、<b>あなたがいつも使っている無料のAI</b>（ChatGPT、Claude、Geminiなど）に渡す「指示文」を作り、AIの答えを見やすく整理する道具です。APIキーも登録も、お金もかかりません。入力した内容は、<b>あなたのこのブラウザの中だけ</b>に保存されます。
+    <div class="hero">
+      <span class="free">無料・登録なし</span>
+      <h2>SNSに何を書くか、<br>もう悩まない。</h2>
+      <p>3つ書くだけで、投稿文を10案つくるお手伝いをします。</p>
+    </div>
+
+    <div class="sample" id="sampleBox">
+      <b>あなたが書くこと（例）</b>
+      <p>手作りパンの店。朝、時間がない会社員に、焼きたてを届けたい。</p>
+      <p class="sep"><b>できあがる投稿文（例）</b></p>
+      <p class="out">朝ごはん、最後にゆっくり食べたのはいつですか？<br>毎朝7時、焼きたてを並べてお待ちしています。</p>
+    </div>
+
+    <div class="card" id="quickCard">
+      <h3><span class="step">1</span>3つ書く</h3>
+      <button class="btn ghost" id="btnSample" style="margin-top:0;">例を入れて試してみる</button>
+      <label for="q_name">何を発信しますか？</label>
+      <input type="text" id="q_name" placeholder="例：手作りパンの店、子育て日記">
+      <label for="q_target">誰に届けたいですか？</label>
+      <textarea id="q_target" placeholder="例：朝、時間がない会社員"></textarea>
+      <label for="q_strengths">いちばん伝えたいことは？</label>
+      <textarea id="q_strengths" placeholder="例：毎朝7時から焼きたて。予約もできる"></textarea>
     </div>
 
     <div class="card">
-      <h3><span class="step">1</span>何を作るか選ぶ</h3>
-      <label style="margin-top:0;">作るもの</label>
-      <div class="option-row" id="modeOptions">
-        <button data-mode="posts" class="selected">投稿文を10案</button>
-        <button data-mode="video">ショート動画の台本</button>
-      </div>
+      <h3><span class="step">2</span>どのSNSに投稿しますか？</h3>
       <div id="postOptionsWrap">
-        <label>投稿先</label>
         <div class="option-row" id="platformOptions">
-          <button data-platform="x" class="selected">X（140字以内）</button>
+          <button data-platform="x" class="selected">X</button>
           <button data-platform="instagram">Instagram</button>
           <button data-platform="threads">Threads</button>
           <button data-platform="facebook">Facebook</button>
         </div>
       </div>
-      <label>ペルソナ（任意。選ぶと、ターゲットをこちらに差し替えます）</label>
-      <select id="personaSelect"><option value="">商品・テーマ設定のターゲットをそのまま使う</option></select>
-      <label>今日の話題・季節のネタ（任意）</label>
-      <textarea id="trendsInput" placeholder="例：年末の大掃除、帰省ラッシュ、物価高、今日のニュースで気になったこと など。1行に1つずつ書くと、投稿に取り入れます"></textarea>
-      <p class="hint">話題を探すなら：<a href="https://search.yahoo.co.jp/realtime" target="_blank" rel="noopener">Yahoo!リアルタイム検索</a>、<a href="https://trends.google.co.jp/trending?geo=JP" target="_blank" rel="noopener">Googleトレンド</a></p>
+      <details id="moreOptions">
+        <summary>細かく決める（なくても大丈夫です）</summary>
+        <label>作るもの</label>
+        <div class="option-row" id="modeOptions">
+          <button data-mode="posts" class="selected">投稿文を10案</button>
+          <button data-mode="video">動画の台本</button>
+        </div>
+        <label for="trendsInput">今日の話題・季節のネタ</label>
+        <textarea id="trendsInput" placeholder="例：年末の大掃除、帰省、物価高"></textarea>
+        <p class="hint">話題を探す：<a href="https://search.yahoo.co.jp/realtime" target="_blank" rel="noopener">Yahoo!リアルタイム検索</a>、<a href="https://trends.google.co.jp/trending?geo=JP" target="_blank" rel="noopener">Googleトレンド</a></p>
+        <label for="personaSelect">届けたい相手の切り替え</label>
+        <select id="personaSelect"><option value="">登録した相手をそのまま使う</option></select>
+      </details>
     </div>
 
     <div class="card">
-      <h3><span class="step">2</span>AIへの指示文をコピーして、AIに貼り付ける</h3>
-      <button class="btn" id="btnMakePrompt">指示文を作ってコピー</button>
-      <div class="status" id="promptStatus"></div>
-      <textarea id="promptOutput" class="big mono" readonly placeholder="ここに指示文が表示されます" style="margin-top:10px;"></textarea>
-      <p class="hint">コピーしたら、下のどれかを開いて、新しいチャットに貼り付けて送信してください。</p>
+      <h3><span class="step">3</span>AIに頼む</h3>
+      <p class="hint">執事が、AIへの頼み方（指示文）を書きます。それをコピーして、いつものAIに貼って送ってください。</p>
+      <button class="btn main" id="btnMakePrompt">指示文を作ってコピー</button>
+      <div class="status" id="promptStatus" role="status"></div>
       <div class="ai-links">
-        <a class="btn ghost small" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPTを開く</a>
-        <a class="btn ghost small" href="https://claude.ai/new" target="_blank" rel="noopener">Claudeを開く</a>
-        <a class="btn ghost small" href="https://gemini.google.com/app" target="_blank" rel="noopener">Geminiを開く</a>
+        <a class="btn ghost small" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT</a>
+        <a class="btn ghost small" href="https://claude.ai/new" target="_blank" rel="noopener">Claude</a>
+        <a class="btn ghost small" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini</a>
       </div>
+      <details id="promptDetails">
+        <summary>指示文の中身を見る</summary>
+        <textarea id="promptOutput" class="big mono" readonly aria-label="指示文" placeholder="ボタンを押すと、ここに出ます" style="margin-top:10px;"></textarea>
+      </details>
     </div>
 
     <div class="card">
-      <h3><span class="step">3</span>AIの答えを貼り付けて、整理する</h3>
-      <p class="hint" style="margin-top:0;">AIの答えを丸ごとコピーして、下に貼り付けてください（前後の説明文が混ざっていても大丈夫です）。</p>
-      <textarea id="answerInput" class="big mono" placeholder="ここにAIの答えを貼り付け"></textarea>
-      <div class="row">
-        <button class="btn" id="btnParse">整理して表示</button>
-        <button class="btn ghost" id="btnClearAnswer">クリア</button>
-      </div>
-      <div class="status" id="parseStatus"></div>
+      <h3><span class="step">4</span>AIの答えを貼る</h3>
+      <p class="hint">AIの答えを丸ごとコピーして、下に貼ってください。10案を、見やすく並べます。</p>
+      <textarea id="answerInput" class="big mono" aria-label="AIの答え" placeholder="ここにAIの答えを貼り付け" style="margin-top:10px;"></textarea>
+      <button class="btn main" id="btnParse">見やすく並べる</button>
+      <button class="btn ghost" id="btnClearAnswer">消す</button>
+      <div class="status" id="parseStatus" role="status"></div>
     </div>
+
+    <div class="notice">入力した内容は、<b>このブラウザの中だけ</b>に保存されます。ただし、AIに貼った文はAIの会社に送られます。個人情報は書かないでください。</div>
 
     <div id="candidatesWrap"></div>
     <div id="videoScriptsWrap"></div>
@@ -267,7 +329,7 @@
       <h3>商品・テーマ設定</h3>
       <p class="hint" style="margin-top:0;">売りたい商品がなくても大丈夫です。「自分のお店」「ブログ」「趣味のアカウント」など、発信したいテーマを登録してください。</p>
       <label>商品名・テーマ名</label>
-      <input type="text" id="p_name" placeholder="例：手作りパンの店○○、子育て日記、写メモdeMAP">
+      <input type="text" id="p_name" placeholder="例：手作りパンの店○○、子育て日記">
       <label>URL（任意）</label>
       <input type="url" id="p_url" placeholder="https://...">
       <label>説明</label>
@@ -299,17 +361,17 @@
     </div>
 
     <div class="card">
-      <h3>ペルソナ（届けたい相手のバリエーション）</h3>
+      <h3>届けたい相手を増やす</h3>
       <p class="hint" style="margin-top:0;">同じ商品でも、相手を変えると響く言葉が変わります。「主婦向け」「会社員向け」のように複数登録して、作るときに選べます。</p>
       <div id="personaList"></div>
-      <label>ペルソナ名</label>
+      <label>相手の名前</label>
       <input type="text" id="persona_name" placeholder="例：共働きのママ向け">
       <label>この相手の詳しい説明</label>
       <textarea id="persona_target" placeholder="例：保育園の送り迎えで朝が忙しい。子どもの朝ごはんに悩んでいる"></textarea>
       <label>入れてほしい言葉（カンマ区切り、任意）</label>
       <input type="text" id="persona_keywords" placeholder="例：朝ごはん, 時短, 子ども">
       <div class="row">
-        <button class="btn" id="btnAddPersona">このペルソナを追加</button>
+        <button class="btn" id="btnAddPersona">この相手を追加</button>
       </div>
       <div class="status" id="personaStatus"></div>
     </div>
@@ -328,15 +390,14 @@
   <!-- 使い方 -->
   <section id="tab-guide">
     <div class="card">
-      <h3>使い方（3分で始められます）</h3>
+      <h3>使い方</h3>
       <ol class="howto">
-        <li>「商品・テーマ設定」で、発信したい商品やテーマを登録します。</li>
-        <li>「投稿文をつくる」で、作るもの（投稿文か動画台本か）と投稿先を選びます。</li>
-        <li>「指示文を作ってコピー」を押します。</li>
-        <li>ChatGPT、Claude、Geminiのどれかを開き、新しいチャットに貼り付けて送信します（どれも無料で使えます）。</li>
-        <li>AIの答えを丸ごとコピーして、このアプリの「3」の欄に貼り付け、「整理して表示」を押します。</li>
-        <li>気に入った投稿文を「コピー」して、SNSに投稿します。コピーした投稿は「投稿履歴」に残ります。</li>
-        <li>数日後、投稿の表示回数などを「投稿履歴」に書き込むと、伸びる投稿の傾向が見えてきます。</li>
+        <li>「つくる」で、発信したいことを3つ書きます。</li>
+        <li>投稿するSNSを選びます。</li>
+        <li>「指示文を作ってコピー」を押し、ChatGPT、Claude、Geminiのどれかに貼って送ります。</li>
+        <li>AIの答えを丸ごとコピーして、「AIの答えを貼る」に貼り、「見やすく並べる」を押します。</li>
+        <li>気に入った投稿文をコピーし、読み返してからSNSに投稿します。</li>
+        <li>数日後、表示回数などを「履歴」に書くと、伸びる投稿の傾向が見えてきます。</li>
       </ol>
     </div>
     <div class="card">
@@ -350,11 +411,25 @@
 
 </main>
 
-<footer>MY執事 無料版 ／ DeepView</footer>
+<footer>SNS執事 無料版 ／ DeepView</footer>
 
 <div class="toast" id="toast"></div>
 
 <script>
+// スマホで「PC版サイト」になっているとき、文字が小さくならないように拡大する
+(function () {
+  function fit() {
+    const phone = Math.min(screen.width, screen.height);
+    const el = document.documentElement;
+    el.style.zoom = '';
+    if (phone <= 600 && window.innerWidth > 700 && screen.height > screen.width) {
+      el.style.zoom = String(Math.min(3, window.innerWidth / phone));
+    }
+  }
+  fit();
+  let w = window.innerWidth;
+  window.addEventListener('resize', () => { if (window.innerWidth !== w) { w = window.innerWidth; fit(); } });
+})();
 // ====== 保存（このブラウザの中だけ） ======
 const STORE_KEY = 'myshitsuji_free_v1';
 let memoryStore = null; // localStorageが使えない環境用
@@ -512,6 +587,7 @@ function renderProductSwitcher() {
 }
 
 function renderProductForm() {
+  renderQuick();
   const p = currentProduct();
   document.getElementById('p_name').value = p ? p.name : '';
   document.getElementById('p_url').value = p ? (p.url || '') : '';
@@ -557,7 +633,7 @@ document.getElementById('btnNewProduct').addEventListener('click', () => savePro
 document.getElementById('btnDeleteProduct').addEventListener('click', () => {
   const p = currentProduct();
   if (!p) { setStatus('productStatus', '削除する商品・テーマが選ばれていません', true); return; }
-  if (!confirm(`「${p.name}」を削除しますか？（ペルソナも一緒に消えます。投稿履歴は残ります）`)) return;
+  if (!confirm(`「${p.name}」を削除しますか？（追加した相手も一緒に消えます。投稿履歴は残ります）`)) return;
   state.products = state.products.filter(x => x.productId !== p.productId);
   state.personas = state.personas.filter(x => x.productId !== p.productId);
   state.currentProductId = state.products.length ? state.products[0].productId : null;
@@ -577,7 +653,7 @@ function renderPersonas() {
   const list = productPersonas();
   const sel = document.getElementById('personaSelect');
   if (!list.find(p => p.personaId === currentPersonaId)) currentPersonaId = '';
-  sel.innerHTML = '<option value="">商品・テーマ設定のターゲットをそのまま使う</option>' +
+  sel.innerHTML = '<option value="">登録した相手をそのまま使う</option>' +
     list.map(p => `<option value="${escapeHtml(p.personaId)}">${escapeHtml(p.name)}</option>`).join('');
   sel.value = currentPersonaId;
 
@@ -587,7 +663,7 @@ function renderPersonas() {
     return;
   }
   if (!list.length) {
-    listEl.innerHTML = '<div class="empty">まだペルソナがありません</div>';
+    listEl.innerHTML = '<div class="empty">まだ追加していません</div>';
     return;
   }
   listEl.innerHTML = list.map(p => `
@@ -600,11 +676,11 @@ function renderPersonas() {
   `).join('');
   listEl.querySelectorAll('.btn-delete-persona').forEach(btn => {
     btn.addEventListener('click', () => {
-      if (!confirm('このペルソナを削除しますか？（投稿履歴は残ります）')) return;
+      if (!confirm('この相手を削除しますか？（投稿履歴は残ります）')) return;
       state.personas = state.personas.filter(p => p.personaId !== btn.dataset.personaid);
       saveStore();
       renderPersonas();
-      showToast('ペルソナを削除しました');
+      showToast('削除しました');
     });
   });
 }
@@ -616,7 +692,7 @@ document.getElementById('personaSelect').addEventListener('change', (e) => {
 document.getElementById('btnAddPersona').addEventListener('click', () => {
   if (!state.currentProductId) { setStatus('personaStatus', '先に商品・テーマを保存してください', true); return; }
   const name = document.getElementById('persona_name').value.trim();
-  if (!name) { setStatus('personaStatus', 'ペルソナ名を入力してください', true); return; }
+  if (!name) { setStatus('personaStatus', '相手の名前を入力してください', true); return; }
   state.personas.push({
     personaId: newId('psn'),
     productId: state.currentProductId,
@@ -630,7 +706,27 @@ document.getElementById('btnAddPersona').addEventListener('click', () => {
   document.getElementById('persona_keywords').value = '';
   renderPersonas();
   setStatus('personaStatus', '追加しました');
-  showToast('ペルソナを追加しました');
+  showToast('追加しました');
+});
+
+// ====== かんたん入力 ======
+let quickDirty = false;
+const QUICK = { q_name: 'name', q_target: 'target', q_strengths: 'strengths' };
+Object.keys(QUICK).forEach(id => document.getElementById(id).addEventListener('input', () => { quickDirty = true; }));
+function renderQuick() {
+  const p = currentProduct();
+  Object.keys(QUICK).forEach(id => { document.getElementById(id).value = p ? (p[QUICK[id]] || '') : ''; });
+  quickDirty = false;
+  document.getElementById('btnSample').style.display = p ? 'none' : '';
+  document.getElementById('sampleBox').style.display = p ? 'none' : '';
+  document.getElementById('top').classList.toggle('noproduct', !state.products.length);
+}
+document.getElementById('btnSample').addEventListener('click', () => {
+  document.getElementById('q_name').value = '手作りパンの店';
+  document.getElementById('q_target').value = '朝、時間がない会社員';
+  document.getElementById('q_strengths').value = '毎朝7時から焼きたて。予約もできる';
+  quickDirty = true;
+  showToast('例を入れました。自由に書き換えられます');
 });
 
 // ====== 指示文（プロンプト）づくり ======
@@ -713,10 +809,30 @@ ${trendsBlock()}
 }
 
 document.getElementById('btnMakePrompt').addEventListener('click', async () => {
-  const product = currentProduct();
+  let product = currentProduct();
   if (!product) {
-    setStatus('promptStatus', '先に「商品・テーマ設定」で登録してください', true);
-    return;
+    const name = document.getElementById('q_name').value.trim();
+    if (!name) {
+      setStatus('promptStatus', '先に、1の「何を発信しますか？」を書いてください', true);
+      document.getElementById('q_name').focus();
+      return;
+    }
+    product = { productId: newId('prd'), name, url: '', description: '', cta: '',
+      target: document.getElementById('q_target').value.trim(),
+      strengths: document.getElementById('q_strengths').value.trim(),
+      prRatio: 20, imageStyle: 'photo' };
+    state.products.push(product);
+    state.currentProductId = product.productId;
+    saveStore();
+    renderProductSwitcher(); renderProductForm(); renderPersonas();
+  } else if (quickDirty) {
+    const name = document.getElementById('q_name').value.trim();
+    if (!name) { setStatus('promptStatus', '1の「何を発信しますか？」を書いてください', true); return; }
+    product.name = name;
+    product.target = document.getElementById('q_target').value.trim();
+    product.strengths = document.getElementById('q_strengths').value.trim();
+    saveStore();
+    renderProductSwitcher(); renderProductForm();
   }
   const persona = productPersonas().find(p => p.personaId === currentPersonaId) || null;
   const prompt = selectedMode === 'posts'
@@ -727,8 +843,9 @@ document.getElementById('btnMakePrompt').addEventListener('click', async () => {
   document.getElementById('promptOutput').value = prompt;
   const ok = await copyToClipboard(prompt);
   setStatus('promptStatus', ok
-    ? 'コピーしました。AIを開いて、新しいチャットに貼り付けて送信してください'
-    : 'コピーできなかったので、下の欄の文章を全部選んでコピーしてください');
+    ? '✓ コピーしました。次に、下のAIを開いて貼り付けてください'
+    : 'コピーできませんでした。下の文章を全部選んで、コピーしてください', !ok);
+  if (!ok) document.getElementById('promptDetails').open = true;
 });
 
 // ====== AIの答えを読み取る ======
@@ -907,7 +1024,7 @@ function renderVideoScripts(scripts, product, persona) {
 function renderPosts() {
   const listEl = document.getElementById('postList');
   if (!state.posts.length) {
-    listEl.innerHTML = '<div class="empty">まだ投稿履歴がありません。「投稿文をつくる」でコピーした投稿がここに残ります</div>';
+    listEl.innerHTML = '<div class="empty">まだ投稿履歴がありません。「つくる」でコピーした投稿がここに残ります</div>';
     return;
   }
   listEl.innerHTML = state.posts.map(p => `
@@ -996,9 +1113,6 @@ function init() {
   renderProductSwitcher();
   renderProductForm();
   renderPersonas();
-  if (!state.products.length) {
-    setStatus('promptStatus', 'はじめての方は、「商品・テーマ設定」から登録してください');
-  }
 }
 init();
 </script>
